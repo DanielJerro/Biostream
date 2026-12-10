@@ -1,0 +1,52 @@
+# Python & Virtual Environments
+__pycache__/
+*/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+env/
+
+# Backend runtime data & databases
+Biostream/backend/data/
+Biostream/backend/tests/_test_data/
+*.db
+*.sqlite
+*.sqlite3
+*.h5
+*.hdf5
+*.edf
+
+# Node.js, Next.js & Vercel
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Blender backups & caches
+*.blend1
+*.blend2
+*.bphys
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# OS & Editor caches
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
+.vscode/
+.idea/

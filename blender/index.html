@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BIOSTREAM — 3D Anatomy Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: #070b14;
+      color: #e2e8f0;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+    #canvas-container { width: 100%; height: 100%; }
+
+    .panel {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      width: 270px;
+      background: rgba(10, 16, 30, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 10;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+    }
+    .title { font-size: 14px; font-weight: 700; letter-spacing: 0.04em; color: #38bdf8; }
+    .subtitle { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #64748b;
+      margin-bottom: 6px;
+    }
+    select, button {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    select:hover, button:hover { border-color: #38bdf8; }
+    button.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .row { display: flex; gap: 6px; align-items: center; }
+    .row > * { flex: 1; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .layer-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      padding: 3px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .layer-item input { accent-color: #38bdf8; cursor: pointer; }
+
+    #inspector {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      background: rgba(10, 16, 30, 0.88);
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      z-index: 10;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #070b14;
+      gap: 10px;
+      z-index: 20;
+    }
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #1e293b;
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loading">
+    <div class="spinner"></div>
+    <div id="loading-text" style="font-size:13px;color:#94a3b8;">Loading anatomy_web.glb...</div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <div class="title">ANATOMY 3D VIEWER</div>
+      <div class="subtitle">Draco GLB · Rigged &amp; Multi-Layer</div>
+    </div>
+
+    <div>
+      <div class="section-label">Animation</div>
+      <div class="row">
+        <select id="anim-select"></select>
+        <button id="play-btn" style="flex:0 0 64px;">Pause</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Anatomical Layers</div>
+      <div id="layers"></div>
+    </div>
+
+    <div>
+      <div class="section-label">Camera View</div>
+      <div class="grid-2">
+        <button data-cam="iso">Isometric</button>
+        <button data-cam="front">Front</button>
+        <button data-cam="side">Side</button>
+        <button data-cam="back">Back</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="inspector">Click any part to inspect · Drag to orbit · Scroll to zoom</div>
+  <div id="canvas-container"></div>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+    import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+    const LAYER_GROUPS = {
+      "Ghost Skin": ["Skin_Ghost"],
+      "Muscles & Tendons": ["Muscle_Red", "Tendon_Red", "VC_Tendon", "Hand_White"],
+      "Skeleton & Cartilage": ["VC_Bone", "VC_Cartilage"],
+      "Nervous & Eye": ["VC_Brain", "VC_Nerve", "VC_Cord", "VC_EyeWhite", "VC_EyeGlass", "VC_EyeBlack", "VC_Retina"],
+      "Circulatory & Lymph": ["VC_Heart", "VC_Artery", "VC_Vein", "VC_Lymph"],
+      "Organs & Viscera": [
+        "VC_Organ", "VC_Airway", "VC_Larynx", "VC_Lung", "VC_Esoph",
+        "VC_Stomach", "VC_Liver", "VC_Bile", "VC_Pancreas",
+        "VC_SmallGut", "VC_LargeGut", "VC_Kidney", "VC_Clear"
+      ],
+    };
+
+    const container = document.getElementById("canvas-container");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b14);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.02, 100);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    // Studio IBL environment + 3-point lighting
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(2.5, 4, 3);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x67e8f9, 0.7);
+    rimLight.position.set(-2.5, 2.5, -3);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(3, 24, 0x1e293b, 0x0f172a);
+    scene.add(grid);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    let modelCenter = new THREE.Vector3(0, 0.9, 0);
+    let modelSize = 1.8;
+    let mixer = null;
+    let currentAction = null;
+    let isPlaying = true;
+    const meshesByLayer = Object.fromEntries(Object.keys(LAYER_GROUPS).map((k) => [k, []]));
+
+    function getLayerForMaterial(matName) {
+      for (const [layer, mats] of Object.entries(LAYER_GROUPS)) {
+        if (mats.includes(matName)) return layer;
+      }
+      return "Organs & Viscera";
+    }
+
+    function setCameraView(preset) {
+      const dist = modelSize * 1.45;
+      const y = modelCenter.y + modelSize * 0.05;
+      if (preset === "front") camera.position.set(modelCenter.x, y, modelCenter.z + dist);
+      else if (preset === "back") camera.position.set(modelCenter.x, y, modelCenter.z - dist);
+      else if (preset === "side") camera.position.set(modelCenter.x + dist, y, modelCenter.z);
+      else camera.position.set(modelCenter.x + dist * 0.65, y + modelSize * 0.2, modelCenter.z + dist * 0.75);
+      controls.target.copy(modelCenter);
+      controls.update();
+    }
+
+    // Load Draco-compressed GLB
+    const draco = new DRACOLoader();
+    draco.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.7/");
+    const loader = new GLTFLoader();
+    loader.setDRACOLoader(draco);
+
+    loader.load(
+      "./anatomy_web.glb",
+      (gltf) => {
+        const root = gltf.scene;
+        scene.add(root);
+
+        root.traverse((obj) => {
+          if (!obj.isMesh) return;
+          obj.frustumCulled = false; // prevent skinned limbs disappearing on extreme animations
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          const primaryName = mats[0]?.name || "";
+          const layer = getLayerForMaterial(primaryName);
+          meshesByLayer[layer].push(obj);
+
+          // Fix ghost skin / eye glass depth-sorting so internal anatomy shows cleanly
+          for (const mat of mats) {
+            if (!mat) continue;
+            if (mat.name === "Skin_Ghost" || mat.name === "VC_EyeGlass" || mat.transparent) {
+              mat.transparent = true;
+              mat.depthWrite = false;
+              obj.renderOrder = 10;
+            }
+          }
+        });
+
+        // Fit camera to loaded model bounds
+        const box = new THREE.Box3().setFromObject(root);
+        box.getCenter(modelCenter);
+        const sizeVec = new THREE.Vector3();
+        box.getSize(sizeVec);
+        modelSize = Math.max(sizeVec.x, sizeVec.y, sizeVec.z, 1.0);
+        setCameraView("iso");
+
+        // Setup animations
+        const animSelect = document.getElementById("anim-select");
+        const clips = gltf.animations || [];
+        mixer = new THREE.AnimationMixer(root);
+
+        const playClip = (index) => {
+          if (currentAction) currentAction.fadeOut(0.2);
+          const clip = clips[index];
+          if (!clip) return;
+          currentAction = mixer.clipAction(clip);
+          currentAction.reset().fadeIn(0.2).play();
+          currentAction.paused = !isPlaying;
+        };
+
+        clips.forEach((clip, idx) => {
+          const opt = document.createElement("option");
+          opt.value = idx;
+          opt.textContent = clip.name || `Animation ${idx + 1}`;
+          animSelect.appendChild(opt);
+        });
+
+        const standIdx = clips.findIndex((c) => c.name.toLowerCase() === "stand");
+        const initialIdx = standIdx >= 0 ? standIdx : 0;
+        if (clips.length > 0) {
+          animSelect.value = initialIdx;
+          playClip(initialIdx);
+        }
+        animSelect.addEventListener("change", (e) => playClip(Number(e.target.value)));
+
+        // Setup layer checkboxes
+        const layersEl = document.getElementById("layers");
+        for (const [layer, meshes] of Object.entries(meshesByLayer)) {
+          const label = document.createElement("label");
+          label.className = "layer-item";
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = true;
+          cb.addEventListener("change", () => {
+            for (const m of meshes) m.visible = cb.checked;
+          });
+          label.appendChild(cb);
+          label.appendChild(document.createTextNode(`${layer} (${meshes.length})`));
+          layersEl.appendChild(label);
+        }
+
+        document.getElementById("loading").style.display = "none";
+      },
+      (xhr) => {
+        if (xhr.total > 0) {
+          const pct = Math.round((xhr.loaded / xhr.total) * 100);
+          document.getElementById("loading-text").textContent = `Loading anatomy_web.glb (${pct}%)...`;
+        }
+      },
+      (err) => {
+        document.getElementById("loading-text").textContent = `Error: ${err.message || err}`;
+      }
+    );
+
+    // Controls
+    const playBtn = document.getElementById("play-btn");
+    playBtn.addEventListener("click", () => {
+      isPlaying = !isPlaying;
+      playBtn.textContent = isPlaying ? "Pause" : "Play";
+      if (currentAction) currentAction.paused = !isPlaying;
+    });
+
+    document.querySelectorAll("[data-cam]").forEach((btn) => {
+      btn.addEventListener("click", () => setCameraView(btn.dataset.cam));
+    });
+
+    // Click-to-inspect anatomical structure
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const inspector = document.getElementById("inspector");
+    let downPos = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener("pointerdown", (e) => {
+      downPos = { x: e.clientX, y: e.clientY };
+    });
+    renderer.domElement.addEventListener("pointerup", (e) => {
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 5) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(scene.children, true).filter(
+        (h) => h.object.isMesh && h.object.visible && h.object.material?.name !== "Skin_Ghost"
+      );
+      if (hits.length > 0) {
+        const mesh = hits[0].object;
+        const name = (mesh.parent?.name || mesh.name || "Unknown").replace(/_/g, " ");
+        const mat = mesh.material?.name || "Unknown";
+        inspector.textContent = `Part: ${name} · Material: ${mat}`;
+      }
+    });
+
+    // Render loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = clock.getDelta();
+      if (mixer && isPlaying) mixer.update(dt);
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>

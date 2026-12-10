@@ -1,0 +1,36 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+backend/data/
+backend/tests/_test_data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js, Next.js & Vercel
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Operating system & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.tmp
