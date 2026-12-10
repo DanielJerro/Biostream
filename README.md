@@ -10,7 +10,7 @@ Developed by **Strategic Ventures**, Greams Road, Chennai, Tamil Nadu 600006, In
 cd backend
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-OpenAPI documentation is available at `h[ttp://127.0.0.1:8000/docs]`.
+OpenAPI documentation is available at `[http://127.0.0.1:8000/docs]`.
 
 ### 2. Start the Next.js Frontend
 ```powershell
