@@ -10,8 +10,8 @@ import { useBiostream } from "@/context/BiostreamContext";
 export default function LoginPage() {
   const router = useRouter();
   const { setUser } = useBiostream();
-  const [username, setUsername] = useState("researcher");
-  const [password, setPassword] = useState("Research#2026");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -105,35 +105,37 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="border-t border-slate-200 pt-4 space-y-2">
-          <div className="text-xs text-slate-600 font-medium flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#0D9488]" />
-            Lab Role Presets (Development Seed):
+        {process.env.NODE_ENV === "development" && (
+          <div className="border-t border-slate-200 pt-4 space-y-2">
+            <div className="text-xs text-slate-600 font-medium flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-[#0D9488]" />
+              Lab Role Presets (Development Seed):
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => quickFill("admin", "Biostream#2026")}
+                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold text-[#1E293B]"
+              >
+                Admin
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill("researcher", "Research#2026")}
+                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold text-[#1E293B]"
+              >
+                Researcher
+              </button>
+              <button
+                type="button"
+                onClick={() => quickFill("clinician", "Clinic#2026")}
+                className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold text-[#1E293B]"
+              >
+                Clinician
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => quickFill("admin", "Biostream#2026")}
-              className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold text-[#1E293B]"
-            >
-              Admin
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill("researcher", "Research#2026")}
-              className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold text-[#1E293B]"
-            >
-              Researcher
-            </button>
-            <button
-              type="button"
-              onClick={() => quickFill("clinician", "Clinic#2026")}
-              className="px-2 py-1.5 rounded-lg bg-slate-50 border border-slate-300 hover:border-[#0284C7] hover:text-[#0284C7] font-semibold text-[#1E293B]"
-            >
-              Clinician
-            </button>
-          </div>
-        </div>
+        )}
 
         <div className="text-center text-xs text-slate-600 pt-1 space-y-1.5">
           <div>

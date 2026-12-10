@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: biostream
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: Biostream
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    envVars:
+      - key: BIOSTREAM_SECRET_KEY
+        generateValue: true
+      - key: BIOSTREAM_DATA_DIR
+        value: /app/data
+      - key: BIOSTREAM_DB_PATH
+        value: /app/data/biostream.db
+      - key: BIOSTREAM_ADMIN_PASSWORD
+        sync: false
+      - key: BIOSTREAM_RESEARCHER_PASSWORD
+        sync: false
+      - key: BIOSTREAM_CLINICIAN_PASSWORD
+        sync: false

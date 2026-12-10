@@ -3,10 +3,21 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 import json
+import os
 import sqlite3
 from typing import Iterator
 
 from app.config import DB_PATH
+
+
+def _initial_password(env_key: str, fallback: str) -> str:
+    password = os.environ.get(env_key)
+    if password is None:
+        return fallback
+    if not password.strip():
+        raise ValueError(f"{env_key} must not be empty")
+    return password
+
 
 SCHEMA_SQL = """
 PRAGMA foreign_keys = ON;
@@ -296,21 +307,39 @@ def init_db() -> None:
                 INSERT INTO users (username, email, full_name, password_hash, role_id)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                ("admin", "admin@biostream.local", "Dr. Aarav Nair (Lab Director)", hash_password("Biostream#2026"), admin_role),
+                (
+                    "admin",
+                    "admin@biostream.local",
+                    "Dr. Aarav Nair (Lab Director)",
+                    hash_password(_initial_password("BIOSTREAM_ADMIN_PASSWORD", "Biostream#2026")),
+                    admin_role,
+                ),
             )
             conn.execute(
                 """
                 INSERT INTO users (username, email, full_name, password_hash, role_id)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                ("researcher", "researcher@biostream.local", "Priya Ramanathan (Neuroscience Lead)", hash_password("Research#2026"), researcher_role),
+                (
+                    "researcher",
+                    "researcher@biostream.local",
+                    "Priya Ramanathan (Neuroscience Lead)",
+                    hash_password(_initial_password("BIOSTREAM_RESEARCHER_PASSWORD", "Research#2026")),
+                    researcher_role,
+                ),
             )
             conn.execute(
                 """
                 INSERT INTO users (username, email, full_name, password_hash, role_id)
                 VALUES (?, ?, ?, ?, ?)
                 """,
-                ("clinician", "clinician@biostream.local", "Dr. Vikram Rao (Biomechanics Specialist)", hash_password("Clinic#2026"), clinician_role),
+                (
+                    "clinician",
+                    "clinician@biostream.local",
+                    "Dr. Vikram Rao (Biomechanics Specialist)",
+                    hash_password(_initial_password("BIOSTREAM_CLINICIAN_PASSWORD", "Clinic#2026")),
+                    clinician_role,
+                ),
             )
 
         existing_proj = conn.execute("SELECT id FROM research_projects LIMIT 1").fetchone()
