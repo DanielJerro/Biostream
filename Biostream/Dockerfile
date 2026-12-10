@@ -31,12 +31,10 @@ COPY backend/app ./backend/app
 RUN mkdir -p /app/data/recordings /app/data/reports /app/data/exports
 
 COPY --from=frontend-builder /usr/local/bin/node /usr/local/bin/node
-COPY --from=frontend-builder /usr/local/bin/npm /usr/local/bin/npm
-COPY --from=frontend-builder /usr/local/bin/npx /usr/local/bin/npx
 COPY --from=frontend-builder /usr/local/lib/node_modules /usr/local/lib/node_modules
 
 COPY frontend/package.json frontend/package-lock.json ./frontend/
-RUN cd frontend && npm ci --omit=dev --no-audit --no-fund
+RUN cd frontend && node /usr/local/lib/node_modules/npm/bin/npm-cli.js ci --omit=dev --no-audit --no-fund
 
 COPY --from=frontend-builder /app/frontend/.next ./frontend/.next
 COPY frontend/public ./frontend/public

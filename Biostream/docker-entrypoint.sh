@@ -12,7 +12,7 @@ python -m uvicorn app.main:app \
 backend_pid=$!
 
 cd /app/frontend
-npm run start -- --hostname 0.0.0.0 --port "${PORT:-3000}" &
+node /usr/local/lib/node_modules/npm/bin/npm-cli.js run start -- --hostname 0.0.0.0 --port "${PORT:-3000}" &
 frontend_pid=$!
 
 cleanup() {

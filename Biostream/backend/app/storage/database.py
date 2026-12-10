@@ -13,6 +13,8 @@ from app.config import DB_PATH
 def _initial_password(env_key: str, fallback: str) -> str:
     password = os.environ.get(env_key)
     if password is None:
+        if os.environ.get("BIOSTREAM_REQUIRE_INITIAL_PASSWORDS", "").lower() == "true":
+            raise ValueError(f"{env_key} must be set for this deployment")
         return fallback
     if not password.strip():
         raise ValueError(f"{env_key} must not be empty")
