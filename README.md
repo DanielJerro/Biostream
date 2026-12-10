@@ -10,14 +10,14 @@ Developed by **Strategic Ventures**, Greams Road, Chennai, Tamil Nadu 600006, In
 cd backend
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
-OpenAPI documentation is available at `http://127.0.0.1:8000/docs`.
+OpenAPI documentation is available at `h[ttp://127.0.0.1:8000/docs](http://127.0.0.1:8000/api/health — ok)`.
 
 ### 2. Start the Next.js Frontend
 ```powershell
 cd frontend
 npm run dev
 ```
-Open `http://localhost:3000` in your browser.
+Open `(http://localhost:3000/plety)` in your browser.
 
 ### 3. Default Development Credentials
 | Role | Username | Password |
