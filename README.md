@@ -9,8 +9,8 @@ Developed by **Strategic Ventures**, Greams Road, Chennai, Tamil Nadu 600006, In
 
 ```text
 Daniel/
-├── .gitignore                  # Global ignore rules for Python, Node/Next.js, Vercel, DB & Blender caches
-├── README.md                   # Global setup, run, and Vercel deployment guide
+├── .gitignore                  # Global ignore rules for Python, Node/Next.js, DB & Blender caches
+├── README.md                   # Global setup and deployment guide
 ├── blender/
 │   ├── anatomy_web.glb         # Rigged Draco-compressed 3D anatomy model (9 movement animations)
 │   ├── index.html              # Standalone Three.js browser visualizer for anatomy_web.glb
@@ -18,7 +18,8 @@ Daniel/
 │   └── view_in_blender.py      # Blender Python script to import & frame anatomy_web.glb
 └── Biostream/
     ├── start_biostream.ps1     # One-command local launcher (FastAPI + Next.js)
-    ├── docker-compose.yml      # Full-stack Docker Compose setup
+    ├── Dockerfile              # Single-container FastAPI + Next.js production image
+    ├── docker-compose.yml      # Local full-stack Docker Compose setup
     ├── backend/                # FastAPI, SciPy DSP, WebSockets, SQLite & HDF5/EDF+/PDF engine
     └── frontend/               # Next.js 14 clinical UI + integrated Blender 3D WebGL viewer
 ```
@@ -90,18 +91,28 @@ To preview the standalone asset outside the main app:
 
 ---
 
-## 3. Deploying Frontend + 3D Blender Model to Vercel
+## 3. Deploying the Full Application to Render
 
-1. Push the repository to GitHub (the root `.gitignore` excludes `.venv/`, `node_modules/`, `.next/`, `__pycache__/`, and local SQLite/HDF5 data).
-2. In **Vercel**, import the repository and set:
-   - **Root Directory:** `Biostream/frontend`
-   - **Framework Preset:** `Next.js`
-   - **Build Command:** `npm run build`
-   - **Environment Variables:**
-     - `NEXT_PUBLIC_API_URL` = URL of your deployed FastAPI backend (e.g. `https://api.yourdomain.com`)
-     - `NEXT_PUBLIC_WS_URL` = WebSocket URL of your backend (e.g. `wss://api.yourdomain.com`)
-3. Make sure your backend's `BIOSTREAM_CORS_ORIGINS` environment variable includes your Vercel deployment URL (`https://your-app.vercel.app`).
-4. Static 3D assets (`/models/anatomy_web.glb` and `/draco/*`) are served directly from `Biostream/frontend/public/` on Vercel CDN.
+The application uses a single Docker container so it fits one Render free-tier web service:
+
+1. Push the repository to GitHub.
+2. Create a **Web Service** in Render and select **Docker**.
+3. Set the root directory to `Biostream`.
+4. Keep the Dockerfile path as `Dockerfile`.
+5. Add `BIOSTREAM_SECRET_KEY` with a long random value.
+6. Set `BIOSTREAM_DATA_DIR=/app/data` and `BIOSTREAM_DB_PATH=/app/data/biostream.db`.
+7. Deploy. Render provides the public `PORT` automatically.
+
+The frontend and API share the same public URL. Next.js proxies `/api` and `/ws` to FastAPI inside the container.
+Render's free tier does not preserve local files across restarts or redeploys; use a paid persistent disk if database,
+recordings, reports, or exports must survive.
+
+For local Docker:
+
+```powershell
+cd Biostream
+docker compose up --build
+```
 
 ---
 
